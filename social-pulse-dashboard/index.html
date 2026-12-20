@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Social Pulse | Public Opinion Analytics</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101e30;color:#eef6ff;font:15px system-ui,sans-serif}header{background:#12263c;border-bottom:1px solid #35516a;padding:22px max(4vw,18px)}header small{letter-spacing:2px;color:#9ab6cc}h1{font-size:27px;margin:4px 0}h2{font-size:21px;margin:0 0 6px}p{color:#b6cadd;line-height:1.5;margin:4px 0 16px}main{max-width:1350px;margin:auto;padding:24px max(3vw,16px)}.panel,.kpi{background:#1d3b53;border:1px solid #31516a;border-radius:15px;padding:18px}.filters{display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin:20px 0}.filters label{display:grid;gap:5px;color:#c1d3e4;font-size:13px}select,input,button{font:inherit;color:#eef6ff;background:#132b40;border:1px solid #52718a;border-radius:8px;padding:9px}button{cursor:pointer}button:hover{background:#2d526d}.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin:18px 0}.kpi span{color:#b6cadd;font-size:13px}.kpi strong{display:block;font-size:clamp(23px,3.5vw,38px);margin-top:5px}.pos{color:#59dfa0}.neg{color:#ff858c}.neu{color:#f5c958}.charts{display:grid;grid-template-columns:1fr 1fr;gap:14px}.wide{grid-column:1/-1}.bar{display:flex;height:22px;overflow:hidden;border-radius:20px;background:#10263b;margin:14px 0}.bar i{display:block;height:100%}.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}.platform{margin:16px 0}.platform div:first-child{display:flex;justify-content:space-between}.platform .bar{height:15px;margin:7px 0}svg{width:100%;height:auto;display:block}.note{font-size:12px;color:#a9bfd2}.tablewrap{overflow:auto;max-height:420px}table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:10px;border-bottom:1px solid #35516a;vertical-align:top}th{position:sticky;top:0;background:#1d3b53}td:nth-child(2){min-width:240px}.tag{white-space:nowrap}footer{color:#9eb5c9;margin:22px 0;font-size:12px}#error{color:#ffb6b6;white-space:pre-wrap} @media(max-width:850px){.kpis{grid-template-columns:repeat(2,1fr)}.charts{grid-template-columns:1fr}.wide{grid-column:auto}}@media(max-width:480px){.panel,.kpi{padding:13px}.filters label{flex:1;min-width:130px}input,select{width:100%}header{padding:15px}h1{font-size:22px}}
+</style></head><body>
+<header><small>PUBLIC OPINION ANALYTICS</small><h1>SOCIAL PULSE</h1></header>
+<main><h2>Analisis Sentimen Publik</h2><p>Respons pengguna media sosial terhadap Wali Kota Pekanbaru</p>
+<div class="filters">
+<label>Platform<select id="platform"><option value="">Semua platform</option></select></label>
+<label>Sentimen<select id="sentiment"><option value="">Semua sentimen</option><option>positif</option><option>negatif</option><option>netral</option></select></label>
+<label>Dari tanggal<input type="date" id="start"></label><label>Sampai tanggal<input type="date" id="end"></label>
+<label><span>&nbsp;</span><button id="reset">Reset filter</button></label>
+</div><div id="error" role="alert"></div>
+<div class="kpis">
+<div class="kpi"><span>Total komentar</span><strong id="total">–</strong></div>
+<div class="kpi"><span>Platform</span><strong id="count">–</strong></div>
+<div class="kpi"><span>Sentimen positif</span><strong class="pos" id="pos">–</strong></div>
+<div class="kpi"><span>Sentimen negatif</span><strong class="neg" id="neg">–</strong></div>
+<div class="kpi"><span>Sentimen netral</span><strong class="neu" id="neu">–</strong></div>
+</div>
+<div class="charts">
+<section class="panel"><h2>Distribusi sentimen</h2><div class="bar" id="dist"></div><div class="legend" id="legend"></div></section>
+<section class="panel"><h2>Perbandingan per platform</h2><div id="platforms"></div></section>
+<section class="panel wide"><h2>Tren komentar berdasarkan waktu</h2><p class="note">Jumlah komentar per bulan (WIB), hanya data bertanggal.</p><div id="trend"></div><p class="note" id="dateNote"></p></section>
+<section class="panel wide"><h2>Jelajahi komentar</h2><div class="filters"><label>Cari teks komentar<input id="search" placeholder="Ketik kata kunci"></label></div>
+<div class="tablewrap"><table><thead><tr><th>Tanggal (WIB)</th><th>Komentar</th><th>Platform</th><th>Sentimen</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="filters"><button id="prev">Sebelumnya</button><span id="page"></span><button id="next">Berikutnya</button></div></section>
+</div>
+<footer>Dashboard penelitian • Sentimen merupakan label klasifikasi pada dataset, bukan ukuran kepuasan seluruh masyarakat. Komentar tanpa tanggal tidak ditampilkan saat filter tanggal aktif. Periksa kembali kualitas label sebelum menarik kesimpulan.</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const labels=['positif','negatif','netral'],colors=['#35c98a','#ef6372','#e9b944'];
+const fmt=n=>n.toLocaleString('id-ID'),pct=(n,t)=>t?(100*n/t).toFixed(1).replace('.',',')+'%':'0%';
+let data=[],filtered=[],page=0;const size=25;
+function counts(rows){return labels.map(s=>rows.filter(r=>r.sentiment===s).length)}
+function bar(el,nums){el.replaceChildren();const total=nums.reduce((a,b)=>a+b,0);nums.forEach((n,i)=>{let e=document.createElement('i');e.style.width=(total?100*n/total:0)+'%';e.style.background=colors[i];e.title=labels[i]+': '+pct(n,total);el.append(e)})}
+function update(){
+ const p=$('platform').value,s=$('sentiment').value,from=$('start').value,to=$('end').value;
+ $('error').textContent=from&&to&&from>to?'Tanggal awal tidak boleh setelah tanggal akhir.':'';
+ filtered=data.filter(r=>{const d=r.date?r.date.slice(0,10):'';return (!p||r.platform===p)&&(!s||r.sentiment===s)&&(!from||(d&&d>=from))&&(!to||(d&&d<=to))});
+ const c=counts(filtered),n=filtered.length;
+ $('total').textContent=fmt(n);$('count').textContent=new Set(filtered.map(r=>r.platform)).size;
+ ['pos','neg','neu'].forEach((id,i)=>$(id).textContent=pct(c[i],n));
+ bar($('dist'),c);$('legend').replaceChildren();
+ labels.forEach((s,i)=>{let e=document.createElement('span'),dot=document.createElement('i');dot.className='dot';dot.style.background=colors[i];e.append(dot,document.createTextNode(s+' '+pct(c[i],n)+' ('+fmt(c[i])+')'));$('legend').append(e)});
+ $('platforms').replaceChildren();
+ [...new Set(filtered.map(r=>r.platform))].sort().forEach(p=>{const sub=filtered.filter(r=>r.platform===p),v=counts(sub),wrap=document.createElement('div');wrap.className='platform';let title=document.createElement('div');title.textContent=p+' · '+fmt(sub.length);let b=document.createElement('div');b.className='bar';bar(b,v);let cap=document.createElement('div');cap.className='note';cap.textContent=v.map((x,i)=>labels[i]+' '+pct(x,sub.length)).join(' / ');wrap.append(title,b,cap);$('platforms').append(wrap)});
+ if(!n)$('platforms').textContent='Tidak ada data sesuai filter.';
+ trend();page=0;table();
+}
+function trend(){
+ let m={};filtered.forEach(r=>{if(r.date){let k=r.date.slice(0,7);m[k]=(m[k]||0)+1}});
+ const keys=Object.keys(m).sort(),missing=filtered.filter(r=>!r.date).length;
+ $('dateNote').textContent=fmt(missing)+' komentar tanpa tanggal pada pilihan ini.';
+ if(!keys.length){$('trend').textContent='Tidak ada komentar bertanggal untuk ditampilkan.';return}
+ const max=Math.max(...Object.values(m)),w=680,h=180,base=145,step=620/keys.length;
+ const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox',`0 0 ${w} ${h}`);svg.setAttribute('role','img');svg.setAttribute('aria-label','Jumlah komentar per bulan');
+ function el(tag,attrs,text){let e=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>e.setAttribute(k,v));if(text)e.textContent=text;svg.append(e);return e}
+ const pts=keys.map((k,i)=>[keys.length===1?340:45+i*590/(keys.length-1),base-105*m[k]/max]);
+ el('polyline',{points:pts.map(p=>p.join(',')).join(' '),fill:'none',stroke:'#62b8ef','stroke-width':3,'stroke-linejoin':'round'});
+ keys.forEach((k,i)=>{let [x,y]=pts[i];el('circle',{cx:x,cy:y,r:4,fill:'#62b8ef'});el('text',{x,y:y-9,'text-anchor':'middle',fill:'#eaf5ff','font-size':12},fmt(m[k]));el('text',{x,y:165,'text-anchor':'middle',fill:'#b6cadd','font-size':11},k)});
+ $('trend').replaceChildren(svg);
+}
+function table(){
+ const q=$('search').value.toLowerCase(),list=filtered.filter(r=>r.comment.toLowerCase().includes(q)),pages=Math.max(1,Math.ceil(list.length/size));page=Math.max(0,Math.min(page,pages-1));$('rows').replaceChildren();
+ list.slice(page*size,(page+1)*size).forEach(r=>{let tr=document.createElement('tr');[r.date?r.date.slice(0,10):'Tidak tersedia',r.comment,r.platform,r.sentiment].forEach(v=>{let td=document.createElement('td');td.textContent=v;tr.append(td)});$('rows').append(tr)});
+ $('page').textContent=`Halaman ${page+1} / ${pages} · ${fmt(list.length)} komentar`;$('prev').disabled=page===0;$('next').disabled=page>=pages-1;
+}
+['platform','sentiment','start','end'].forEach(id=>$(id).addEventListener('change',update));
+$('search').addEventListener('input',()=>{page=0;table()});$('prev').onclick=()=>{page--;table()};$('next').onclick=()=>{page++;table()};
+$('reset').onclick=()=>{['platform','sentiment','start','end','search'].forEach(id=>$(id).value='');update()};
+fetch('./data.json').then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json()}).then(rows=>{data=rows;[...new Set(data.map(r=>r.platform))].sort().forEach(p=>{let o=document.createElement('option');o.value=p;o.textContent=p;$('platform').append(o)});update()}).catch(e=>{$('error').textContent='Gagal memuat data.json. Jalankan melalui GitHub Pages atau server lokal, bukan membuka file HTML langsung. '+e.message});
+</script></body></html>
