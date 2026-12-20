@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Social Pulse Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+  <!-- SheetJS untuk membaca Excel -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <!-- Chart.js untuk grafik interaktif -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <div class="container">
+    <!-- Header + Filter Platform -->
+    <header class="header">
+      <div>
+        <div class="brand">SOCIAL PULSE <span>• PUBLIC OPINION ANALYTICS</span></div>
+        <h1>Analisis Sentimen Publik</h1>
+        <p>Respons pengguna media sosial terhadap Wali Kota Pekanbaru</p>
+      </div>
+      <div class="filter-box">
+        <label for="platformFilter">Filter Platform</label>
+        <select id="platformFilter">
+          <option value="ALL">Semua Platform</option>
+        </select>
+      </div>
+    </header>
+
+    <!-- 4 Kartu Ringkasan -->
+    <section class="stats-grid">
+      <div class="card stat-card">
+        <h3>Total Komentar</h3>
+        <h2 id="total">0</h2>
+        <span class="sub" id="total-sub">Semua platform</span>
+      </div>
+      <div class="card stat-card accent-pos">
+        <h3>Sentimen Positif</h3>
+        <h2 id="positif-pct">0%</h2>
+        <span class="sub" id="positif-count">0 komentar</span>
+      </div>
+      <div class="card stat-card accent-neg">
+        <h3>Sentimen Negatif</h3>
+        <h2 id="negatif-pct">0%</h2>
+        <span class="sub" id="negatif-count">0 komentar</span>
+      </div>
+      <div class="card stat-card accent-net">
+        <h3>Sentimen Netral</h3>
+        <h2 id="netral-pct">0%</h2>
+        <span class="sub" id="netral-count">0 komentar</span>
+      </div>
+    </section>
+
+    <!-- Baris Chart: Doughnut/Pie & Bar Chart -->
+    <section class="charts-grid">
+      <div class="card section-card">
+        <h3>Distribusi Sentimen</h3>
+        <div class="chart-wrapper">
+          <canvas id="pieChart"></canvas>
+        </div>
+        <div class="bar-legend" id="pie-legend">
+          <span class="dot-item"><i class="dot bg-positif"></i> Positif <b id="legend-positif">0%</b></span>
+          <span class="dot-item"><i class="dot bg-negatif"></i> Negatif <b id="legend-negatif">0%</b></span>
+          <span class="dot-item"><i class="dot bg-netral"></i> Netral <b id="legend-netral">0%</b></span>
+        </div>
+      </div>
+
+      <div class="card section-card">
+        <h3>Perbandingan Sentimen per Platform</h3>
+        <div class="chart-wrapper">
+          <canvas id="barChart"></canvas>
+        </div>
+        <p class="caption">Arahkan kursor ke batang grafik untuk melihat jumlah pasti komentar per kategori.</p>
+      </div>
+    </section>
+
+    <!-- Tren Komentar 1 Tahun (Per Bulan) -->
+    <section class="card section-card">
+      <div class="trend-header">
+        <div>
+          <h3>Tren Komentar Berdasarkan Waktu (1 Tahun)</h3>
+          <p class="caption" style="margin-top: 2px;">Jumlah komentar per bulan dalam periode satu tahun (mengikuti filter platform).</p>
+        </div>
+      </div>
+      <div class="chart-wrapper-wide">
+        <canvas id="trendChart"></canvas>
+      </div>
+    </section>
+
+    <!-- Daftar Komentar Interaktif -->
+    <section class="card section-card">
+      <div class="comments-header">
+        <div>
+          <h3>Daftar Kalimat Komentar</h3>
+          <p class="caption" style="margin-top: 2px;">Menampilkan sampel komentar sesuai filter yang dipilih.</p>
+        </div>
+        <div class="comments-controls">
+          <div class="tabs" id="sentimentTabs">
+            <button class="tab active" data-sentiment="ALL">Semua</button>
+            <button class="tab" data-sentiment="positif">Positif</button>
+            <button class="tab" data-sentiment="negatif">Negatif</button>
+            <button class="tab" data-sentiment="netral">Netral</button>
+          </div>
+          <input type="text" id="searchInput" placeholder="Cari kata kunci komentar..." />
+        </div>
+      </div>
+
+      <div id="comments-list" class="comments-list"></div>
+
+      <div class="load-more-wrap">
+        <button id="loadMoreBtn" class="btn-secondary">Muat Lebih Banyak</button>
+      </div>
+    </section>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
